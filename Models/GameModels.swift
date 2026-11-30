@@ -149,6 +149,10 @@ enum Daily {
         string(for: Calendar.current.date(byAdding: .day, value: -1, to: Date()) ?? Date())
     }
 
+    static func string(daysAgo n: Int) -> String {
+        string(for: Calendar.current.date(byAdding: .day, value: -n, to: Date()) ?? Date())
+    }
+
     static var seed: UInt64 { UInt64(dayString) ?? 1 }
 }
 
@@ -218,51 +222,59 @@ enum SnakeStyle { case round, blocky }
 
 /// Her tema renk paleti, yazı tipi ve yılan biçimiyle ayrışır; zemin deseni, köşe yuvarlaklığı ve arka plan kurgusu hepsinde aynıdır.
 enum Theme: String, CaseIterable, Identifiable {
+    case lcd   // Retro LCD: ilk tema, baştan açık
     case neon, sunset, matrix, midnight, ocean, lava, forest, synthwave, coal, rose, desert, sapphire, ice, coral, coffee, retro, paper
+    case mustard, copper
 
     var id: String { rawValue }
 
     var title: String {
         switch self {
-        case .neon: return L("Neon")
-        case .sunset: return L("Gün Batımı")
-        case .matrix: return L("Matrix")
-        case .midnight: return L("Gece Yarısı")
-        case .ocean: return L("Okyanus")
-        case .lava: return L("Lav")
-        case .forest: return L("Orman")
-        case .synthwave: return L("Synthwave")
-        case .coal: return L("Kömür")
-        case .rose: return L("Gül")
-        case .desert: return L("Çöl")
+        case .neon: return L("Gece Moru")
+        case .sunset: return L("Alacakaranlık")
+        case .matrix: return L("Zeytin")
+        case .midnight: return L("Siyah Beyaz")
+        case .ocean: return L("Lagün")
+        case .lava: return L("Vişne")
+        case .forest: return L("Zümrüt")
+        case .synthwave: return L("Lavanta")
+        case .coal: return L("Fırtına")
+        case .rose: return L("Toz Pembe")
+        case .desert: return L("Kil")
         case .sapphire: return L("Safir")
-        case .ice: return L("Buz")
+        case .ice: return L("Deniz Camı")
         case .coral: return L("Mercan")
         case .coffee: return L("Kahve")
-        case .retro: return L("Retro LCD")
-        case .paper: return L("Parşömen")
+        case .retro: return L("Arduvaz")
+        case .paper: return L("Erik")
+        case .lcd: return L("Retro LCD")
+        case .mustard: return L("Hardal")
+        case .copper: return L("Bakır")
         }
     }
 
     var tagline: String {
         switch self {
-        case .neon: return L("Parlayan klasik")
-        case .sunset: return L("Sıcak akşam tonları")
-        case .matrix: return L("Dijital yağmur")
-        case .midnight: return L("Saf siyah, OLED dostu")
-        case .ocean: return L("Derin mavi sular")
-        case .lava: return L("Kızıl ve parlayan")
-        case .forest: return L("Yosun ve çam gölgesi")
-        case .synthwave: return L("80'lerin gece ufku")
-        case .coal: return L("Antrasit ve turuncu")
+        case .neon: return L("Derin mor ve parlayan lavanta")
+        case .sunset: return L("Lacivert gökyüzü, kehribar ışık")
+        case .matrix: return L("Zeytin yeşili ve altın")
+        case .midnight: return L("Siyah, gri ve beyaz")
+        case .ocean: return L("Koyu turkuaz ve deniz mavisi")
+        case .lava: return L("Koyu vişne ve krem")
+        case .forest: return L("Zümrüt ve nane yeşili")
+        case .synthwave: return L("Çivit moru ve lavanta")
+        case .coal: return L("Fırtına bulutu grisi")
         case .rose: return L("Gül kurusu ve şarap")
-        case .desert: return L("Sıcak kum ve kil")
-        case .sapphire: return L("Derin mavi ve altın")
-        case .ice: return L("Don tutmuş sabah")
-        case .coral: return L("Mercan ve turkuaz")
+        case .desert: return L("Pişmiş kil ve sıcak kum")
+        case .sapphire: return L("Safir ve buz mavisi")
+        case .ice: return L("Deniz camı ve nane")
+        case .coral: return L("Mercan, pembe ve şeftali")
         case .coffee: return L("Sıcak kahve köpüğü")
-        case .retro: return L("Eski telefon ekranı")
-        case .paper: return L("Parşömen ve mürekkep")
+        case .retro: return L("Arduvaz ve gümüş")
+        case .paper: return L("Erik moru ve pudra")
+        case .lcd: return L("Eski telefon ekranı")
+        case .mustard: return L("Sıcak hardal ve kum")
+        case .copper: return L("Bakır ve koyu turkuaz")
         }
     }
 
@@ -289,13 +301,8 @@ enum Theme: String, CaseIterable, Identifiable {
 
     // MARK: Karakter
 
-    /// Orta tonlu (açık) zeminli temalar: yazı koyu, parıltı yok. Hiçbiri parlak beyaz değildir.
-    var isLight: Bool {
-        switch self {
-        case .retro, .paper: return true
-        default: return false
-        }
-    }
+    /// Açık zeminli temalar (yalnızca Mercan): yazı koyu, parıltı yok.
+    var isLight: Bool { self == .lcd }
     var glows: Bool { !isLight }
     /// Tüm temalarda yılan kareli.
     var squareSnake: Bool { true }
@@ -304,7 +311,7 @@ enum Theme: String, CaseIterable, Identifiable {
         switch self {
         case .neon: return .rounded
         case .sunset: return .serif
-        case .matrix: return .monospaced
+        case .matrix: return .serif
         case .midnight: return .default
         case .ocean: return .rounded
         case .lava: return .default
@@ -317,8 +324,11 @@ enum Theme: String, CaseIterable, Identifiable {
         case .ice: return .default
         case .coral: return .rounded
         case .coffee: return .serif
-        case .retro: return .monospaced
+        case .retro: return .default
         case .paper: return .serif
+        case .lcd: return .monospaced
+        case .mustard: return .serif
+        case .copper: return .rounded
         }
     }
 
@@ -340,251 +350,167 @@ enum Theme: String, CaseIterable, Identifiable {
 
     // MARK: Renkler
 
-    var backgroundGradient: [Color] {
+    // Tek kaynak: her temanın renk paleti (hex). Temaları değiştirmek için yalnızca `pal` tablosunu düzenle.
+    private struct Pal {
+        let bg0, bg1, orb1, orb2, board, text, accent, onAccent, head, tail, obstacle, edge, hazard, food: UInt32
+        let golden, slow, double, ghost: UInt32
+    }
+
+    private var pal: Pal {
         switch self {
-        case .neon: return [c(0.03, 0.03, 0.09), c(0.07, 0.03, 0.16)]
-        case .sunset: return [c(0.12, 0.04, 0.14), c(0.32, 0.09, 0.15)]
-        case .matrix: return [c(0.00, 0.03, 0.01), c(0.00, 0.09, 0.03)]
-        case .midnight: return [c(0.00, 0.00, 0.00), c(0.02, 0.02, 0.04)]
-        case .ocean: return [c(0.00, 0.07, 0.14), c(0.00, 0.16, 0.26)]
-        case .lava: return [c(0.05, 0.02, 0.02), c(0.17, 0.05, 0.02)]
-        case .forest: return [c(0.02, 0.07, 0.04), c(0.05, 0.13, 0.07)]
-        case .synthwave: return [c(0.05, 0.00, 0.12), c(0.22, 0.02, 0.30)]
-        case .coal: return [c(0.10, 0.11, 0.13), c(0.17, 0.18, 0.21)]
-        case .rose: return [c(0.14, 0.03, 0.08), c(0.30, 0.06, 0.16)]
-        case .desert: return [c(0.20, 0.15, 0.10), c(0.30, 0.22, 0.14)]
-        case .sapphire: return [c(0.02, 0.04, 0.20), c(0.05, 0.10, 0.38)]
-        case .ice: return [c(0.13, 0.17, 0.24), c(0.20, 0.27, 0.37)]
-        case .coral: return [c(0.02, 0.13, 0.13), c(0.04, 0.22, 0.20)]
-        case .coffee: return [c(0.10, 0.06, 0.04), c(0.20, 0.12, 0.07)]
-        case .retro: return [c(0.42, 0.50, 0.30), c(0.38, 0.46, 0.27)]
-        case .paper: return [c(0.74, 0.70, 0.60), c(0.66, 0.62, 0.52)]
+        case .neon:  // Gece Moru
+            return Pal(bg0: 0x0B0720, bg1: 0x25134D, orb1: 0x9D71E8, orb2: 0x6A2FC8, board: 0x0B0720,
+                       text: 0xD1B8FF, accent: 0x9D71E8, onAccent: 0x0B0720, head: 0xD1B8FF, tail: 0x6A2FC8,
+                       obstacle: 0x6A2FC8, edge: 0xD1B8FF, hazard: 0x9D71E8, food: 0xF2E9FF,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .sunset:  // Alacakaranlık
+            return Pal(bg0: 0x0B132B, bg1: 0x1C2541, orb1: 0xD97706, orb2: 0x3A506B, board: 0x0B132B,
+                       text: 0x5BC0DE, accent: 0xD97706, onAccent: 0x0B132B, head: 0xF4D6B0, tail: 0xD97706,
+                       obstacle: 0x3A506B, edge: 0x5BC0DE, hazard: 0x5BC0DE, food: 0xD97706,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .matrix:  // Zeytin
+            return Pal(bg0: 0x0B0F0D, bg1: 0x1F2A1F, orb1: 0xB08D57, orb2: 0x3E5A3F, board: 0x0B0F0D,
+                       text: 0x8CA98C, accent: 0xB08D57, onAccent: 0x0B0F0D, head: 0xD9C9A3, tail: 0xB08D57,
+                       obstacle: 0x3E5A3F, edge: 0x8CA98C, hazard: 0x8CA98C, food: 0xB08D57,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .midnight:  // Siyah Beyaz
+            return Pal(bg0: 0x0B0B0B, bg1: 0x1A1A1A, orb1: 0x6B6B6B, orb2: 0x333333, board: 0x0B0B0B,
+                       text: 0xD9D9D9, accent: 0x6B6B6B, onAccent: 0x0B0B0B, head: 0xFFFFFF, tail: 0x6B6B6B,
+                       obstacle: 0x333333, edge: 0xD9D9D9, hazard: 0xB01E1E, food: 0xD9D9D9,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .ocean:  // Lagün
+            return Pal(bg0: 0x04181C, bg1: 0x08323A, orb1: 0x2EC4B6, orb2: 0x1E8F9A, board: 0x062229,
+                       text: 0xB8E6E6, accent: 0x2EC4B6, onAccent: 0x04181C, head: 0x9BF0E0, tail: 0x1E8F9A,
+                       obstacle: 0x1F5A6B, edge: 0xBDE8EA, hazard: 0xFF4D6D, food: 0xFFB703,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .lava:  // Vişne
+            return Pal(bg0: 0x2B0A14, bg1: 0x4A1424, orb1: 0xA63A55, orb2: 0x7A2A3F, board: 0x1F0710,
+                       text: 0xF0D4DA, accent: 0xD98597, onAccent: 0x1F0710, head: 0xF3C6CF, tail: 0xA63A55,
+                       obstacle: 0x7A2A3F, edge: 0xF0D4DA, hazard: 0x3FB6A8, food: 0xF5E6C8,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .forest:  // Zümrüt
+            return Pal(bg0: 0x0F3D2E, bg1: 0x166534, orb1: 0xA8D5BA, orb2: 0x4C956C, board: 0x0F3D2E,
+                       text: 0xE6F2EA, accent: 0xA8D5BA, onAccent: 0x0F3D2E, head: 0xF9FCF8, tail: 0xA8D5BA,
+                       obstacle: 0x4C956C, edge: 0xE6F2EA, hazard: 0xE6F2EA, food: 0xA8D5BA,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .synthwave:  // Lavanta
+            return Pal(bg0: 0x2D1B69, bg1: 0x5B3FB3, orb1: 0xCBB7F6, orb2: 0x8B6FD4, board: 0x2D1B69,
+                       text: 0xE9E2FB, accent: 0xCBB7F6, onAccent: 0x2D1B69, head: 0xF8F7FF, tail: 0xCBB7F6,
+                       obstacle: 0x8B6FD4, edge: 0xE9E2FB, hazard: 0xE9E2FB, food: 0xCBB7F6,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .coal:  // Fırtına
+            return Pal(bg0: 0x06141B, bg1: 0x11212D, orb1: 0x4A5C6A, orb2: 0x253745, board: 0x06141B,
+                       text: 0x9BA8AB, accent: 0x9BA8AB, onAccent: 0x06141B, head: 0x9BA8AB, tail: 0x4A5C6A,
+                       obstacle: 0x253745, edge: 0x9BA8AB, hazard: 0xE3E7E5, food: 0xFFFFFF,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .rose:  // Toz Pembe
+            return Pal(bg0: 0x4B0F1F, bg1: 0x7A3F56, orb1: 0xE8C9D0, orb2: 0xB78793, board: 0x4B0F1F,
+                       text: 0xF7EFEF, accent: 0xE8C9D0, onAccent: 0x4B0F1F, head: 0xFFFCFA, tail: 0xE8C9D0,
+                       obstacle: 0xB78793, edge: 0xF7EFEF, hazard: 0xF7EFEF, food: 0xE8C9D0,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .desert:  // Kil
+            return Pal(bg0: 0x3E2723, bg1: 0xA0522D, orb1: 0xE4C7A1, orb2: 0xD18B47, board: 0x3E2723,
+                       text: 0xF6E8D9, accent: 0xE4C7A1, onAccent: 0x3E2723, head: 0xFEFCF8, tail: 0xE4C7A1,
+                       obstacle: 0xD18B47, edge: 0xF6E8D9, hazard: 0xF6E8D9, food: 0xE4C7A1,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .sapphire:  // Safir
+            return Pal(bg0: 0x0B1D3A, bg1: 0x1E3A8A, orb1: 0x93C5FD, orb2: 0x3B82B8, board: 0x0B1D3A,
+                       text: 0xDBEAFE, accent: 0x93C5FD, onAccent: 0x0B1D3A, head: 0xF8FAFC, tail: 0x93C5FD,
+                       obstacle: 0x3B82B8, edge: 0xDBEAFE, hazard: 0xDBEAFE, food: 0x93C5FD,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .ice:  // Deniz Camı
+            return Pal(bg0: 0x0F4C5C, bg1: 0x187C81, orb1: 0xA8DADC, orb2: 0x2A9D8F, board: 0x0F4C5C,
+                       text: 0xE0F7F4, accent: 0xA8DADC, onAccent: 0x0F4C5C, head: 0xF7FFFD, tail: 0xA8DADC,
+                       obstacle: 0x2A9D8F, edge: 0xE0F7F4, hazard: 0xE0F7F4, food: 0xA8DADC,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .coral:  // Mercan
+            return Pal(bg0: 0x2A0F16, bg1: 0x4D1A26, orb1: 0xFB7185, orb2: 0x8C3A4A, board: 0x200A10,
+                       text: 0xFFD9DE, accent: 0xFB7185, onAccent: 0x2A0F16, head: 0xFFE4E8, tail: 0xFB7185,
+                       obstacle: 0x8C3A4A, edge: 0xFFD9DE, hazard: 0x5EC8D8, food: 0xFDBA74,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .coffee:  // Kahve
+            return Pal(bg0: 0x1A120E, bg1: 0x3A2418, orb1: 0x6B4A2E, orb2: 0x4A4A46, board: 0x1A120E,
+                       text: 0xA88462, accent: 0xA88462, onAccent: 0x1A120E, head: 0xD5C4AE, tail: 0x6B4A2E,
+                       obstacle: 0x4A4A46, edge: 0xA88462, hazard: 0x6B4A2E, food: 0xFFFFFF,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .retro:  // Arduvaz
+            return Pal(bg0: 0x0F172A, bg1: 0x334155, orb1: 0x94A3B8, orb2: 0x64748B, board: 0x0F172A,
+                       text: 0xE2E8F0, accent: 0x94A3B8, onAccent: 0x0F172A, head: 0xF8FAFC, tail: 0x94A3B8,
+                       obstacle: 0x64748B, edge: 0xE2E8F0, hazard: 0xE2E8F0, food: 0x94A3B8,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .paper:  // Erik
+            return Pal(bg0: 0x190019, bg1: 0x2B124C, orb1: 0x854F6C, orb2: 0x522B5B, board: 0x190019,
+                       text: 0xDFB6B2, accent: 0x854F6C, onAccent: 0x190019, head: 0xFBE4DB, tail: 0x854F6C,
+                       obstacle: 0x522B5B, edge: 0xDFB6B2, hazard: 0xDFB6B2, food: 0xFFF5F0,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .lcd:  // Retro LCD
+            return Pal(bg0: 0xA3B07A, bg1: 0x8F9C66, orb1: 0xA3B07A, orb2: 0xA3B07A, board: 0xB4C08C,
+                       text: 0x1B2A14, accent: 0x1B2A14, onAccent: 0xB4C08C, head: 0x1B2A14, tail: 0x3F5230,
+                       obstacle: 0x5A6B42, edge: 0x000000, hazard: 0x243619, food: 0x1B2E1B,
+                       golden: 0x1B2E1B, slow: 0x1B2E1B, double: 0x1B2E1B, ghost: 0x1B2E1B)
+        case .mustard:  // Hardal
+            return Pal(bg0: 0x1C1A14, bg1: 0x2E2A1C, orb1: 0xD9A441, orb2: 0x6B6240, board: 0x14130E,
+                       text: 0xEDE3C4, accent: 0xD9A441, onAccent: 0x14130E, head: 0xF0E6C8, tail: 0xC08A2E,
+                       obstacle: 0x6B6240, edge: 0xEDE3C4, hazard: 0xC9573F, food: 0x8FD1B5,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
+        case .copper:  // Bakır
+            return Pal(bg0: 0x0F1F1E, bg1: 0x1A3330, orb1: 0xC98B5B, orb2: 0x3E6B66, board: 0x0A1615,
+                       text: 0xDDEDE9, accent: 0xC98B5B, onAccent: 0x0A1615, head: 0xF1E2D3, tail: 0xC98B5B,
+                       obstacle: 0x3E6B66, edge: 0xDDEDE9, hazard: 0xD9654F, food: 0xA8D8C4,
+                       golden: 0xFFD933, slow: 0x66B2FF, double: 0x99FF66, ghost: 0xCC99FF)
         }
     }
+
+    var backgroundGradient: [Color] { [hex(pal.bg0), hex(pal.bg1)] }
 
     var background: Color { backgroundGradient[0] }
 
     /// Arka plandaki iki ışık lekesi (her temada vardır).
-    var orbs: [Color] {
-        switch self {
-        case .neon: return [c(0.20, 1.00, 0.80), c(0.45, 0.25, 1.00)]
-        case .sunset: return [c(1.00, 0.45, 0.25), c(0.95, 0.20, 0.50)]
-        case .matrix: return [c(0.00, 0.90, 0.30), c(0.00, 0.50, 0.20)]
-        case .midnight: return [c(0.45, 0.50, 0.80), c(0.30, 0.30, 0.45)]
-        case .ocean: return [c(0.00, 0.75, 0.85), c(0.10, 0.40, 0.90)]
-        case .lava: return [c(1.00, 0.30, 0.05), c(0.80, 0.10, 0.05)]
-        case .forest: return [c(0.20, 0.75, 0.35), c(0.55, 0.45, 0.15)]
-        case .synthwave: return [c(1.00, 0.15, 0.65), c(0.20, 0.85, 1.00)]
-        case .coal: return [c(1.00, 0.60, 0.20), c(0.50, 0.55, 0.65)]
-        case .rose: return [c(1.00, 0.35, 0.55), c(0.80, 0.20, 0.40)]
-        case .desert: return [c(0.90, 0.60, 0.30), c(0.70, 0.45, 0.25)]
-        case .sapphire: return [c(0.25, 0.45, 1.00), c(0.50, 0.30, 1.00)]
-        case .ice: return [c(0.55, 0.80, 1.00), c(0.70, 0.85, 0.95)]
-        case .coral: return [c(1.00, 0.45, 0.40), c(0.20, 0.80, 0.70)]
-        case .coffee: return [c(0.80, 0.50, 0.25), c(0.50, 0.30, 0.20)]
-        case .retro: return [c(0.30, 0.40, 0.22), c(0.55, 0.62, 0.40)]
-        case .paper: return [c(0.60, 0.50, 0.35), c(0.50, 0.50, 0.45)]
-        }
-    }
+    var orbs: [Color] { [hex(pal.orb1), hex(pal.orb2)] }
 
-    var board: Color {
-        switch self {
-        case .neon: return c(0.06, 0.06, 0.15)
-        case .sunset: return c(0.13, 0.05, 0.14)
-        case .matrix: return c(0.00, 0.06, 0.02)
-        case .midnight: return c(0.02, 0.02, 0.03)
-        case .ocean: return c(0.00, 0.10, 0.19)
-        case .lava: return c(0.08, 0.03, 0.03)
-        case .forest: return c(0.03, 0.09, 0.05)
-        case .synthwave: return c(0.08, 0.02, 0.16)
-        case .coal: return c(0.13, 0.14, 0.17)
-        case .rose: return c(0.17, 0.04, 0.10)
-        case .desert: return c(0.26, 0.20, 0.14)
-        case .sapphire: return c(0.03, 0.06, 0.26)
-        case .ice: return c(0.17, 0.22, 0.31)
-        case .coral: return c(0.03, 0.17, 0.17)
-        case .coffee: return c(0.14, 0.09, 0.06)
-        case .retro: return c(0.52, 0.60, 0.38)
-        case .paper: return c(0.82, 0.78, 0.68)
-        }
-    }
+    var board: Color { hex(pal.board) }
 
-    var grid: Color { isLight ? Color.black.opacity(0.06) : Color.white.opacity(0.05) }
+    var grid: Color { hex(pal.text).opacity(0.07) }
 
-    var text: Color {
-        switch self {
-        case .matrix: return c(0.72, 1.00, 0.78)
-        case .forest: return c(0.80, 0.95, 0.82)
-        case .desert: return c(0.96, 0.92, 0.84)
-        case .ice: return c(0.92, 0.96, 1.00)
-        case .retro: return c(0.07, 0.12, 0.07)
-        case .paper: return c(0.14, 0.12, 0.10)
-        default: return .white
-        }
-    }
+    var text: Color { hex(pal.text) }
 
-    var accent: Color {
-        switch self {
-        case .neon: return c(0.20, 1.00, 0.80)
-        case .sunset: return c(1.00, 0.55, 0.30)
-        case .matrix: return c(0.15, 1.00, 0.40)
-        case .midnight: return c(0.80, 0.85, 1.00)
-        case .ocean: return c(0.25, 0.85, 0.95)
-        case .lava: return c(1.00, 0.42, 0.12)
-        case .forest: return c(0.45, 0.90, 0.40)
-        case .synthwave: return c(1.00, 0.25, 0.75)
-        case .coal: return c(1.00, 0.62, 0.20)
-        case .rose: return c(1.00, 0.45, 0.62)
-        case .desert: return c(0.95, 0.75, 0.45)
-        case .sapphire: return c(0.95, 0.80, 0.35)
-        case .ice: return c(0.65, 0.85, 1.00)
-        case .coral: return c(1.00, 0.55, 0.45)
-        case .coffee: return c(0.95, 0.75, 0.50)
-        case .retro: return c(0.07, 0.12, 0.07)
-        case .paper: return c(0.15, 0.12, 0.10)
-        }
-    }
+    var accent: Color { hex(pal.accent) }
 
     /// Dolgulu (accent) zemin üzerindeki yazı/simge rengi.
-    var onAccent: Color {
-        switch self {
-        case .retro, .paper: return board
-        default: return c(0.03, 0.03, 0.09)
-        }
-    }
+    var onAccent: Color { hex(pal.onAccent) }
 
-    var card: Color { isLight ? Color.black.opacity(0.06) : Color.white.opacity(0.07) }
-    var cardStroke: Color { isLight ? Color.black.opacity(0.08) : Color.white.opacity(0.10) }
+    var card: Color { hex(pal.text).opacity(0.08) }
+    var cardStroke: Color { hex(pal.text).opacity(0.14) }
 
-    var headRGB: RGB {
-        switch self {
-        case .neon: return RGB(r: 0.20, g: 1.00, b: 0.80)
-        case .sunset: return RGB(r: 1.00, g: 0.72, b: 0.25)
-        case .matrix: return RGB(r: 0.80, g: 1.00, b: 0.85)
-        case .midnight: return RGB(r: 1.00, g: 1.00, b: 1.00)
-        case .ocean: return RGB(r: 0.55, g: 0.95, b: 1.00)
-        case .lava: return RGB(r: 1.00, g: 0.85, b: 0.35)
-        case .forest: return RGB(r: 0.75, g: 1.00, b: 0.45)
-        case .synthwave: return RGB(r: 0.30, g: 0.95, b: 1.00)
-        case .coal: return RGB(r: 1.00, g: 0.62, b: 0.18)
-        case .rose: return RGB(r: 1.00, g: 0.60, b: 0.72)
-        case .desert: return RGB(r: 0.97, g: 0.85, b: 0.58)
-        case .sapphire: return RGB(r: 1.00, g: 0.88, b: 0.40)
-        case .ice: return RGB(r: 0.92, g: 0.98, b: 1.00)
-        case .coral: return RGB(r: 1.00, g: 0.55, b: 0.48)
-        case .coffee: return RGB(r: 1.00, g: 0.92, b: 0.78)
-        case .retro: return RGB(r: 0.07, g: 0.12, b: 0.07)
-        case .paper: return RGB(r: 0.12, g: 0.10, b: 0.08)
-        }
-    }
+    var headRGB: RGB { rgb(pal.head) }
 
-    var tailRGB: RGB {
-        switch self {
-        case .neon: return RGB(r: 0.45, g: 0.25, b: 1.00)
-        case .sunset: return RGB(r: 0.92, g: 0.22, b: 0.48)
-        case .matrix: return RGB(r: 0.00, g: 0.50, b: 0.18)
-        case .midnight: return RGB(r: 0.35, g: 0.40, b: 0.55)
-        case .ocean: return RGB(r: 0.05, g: 0.35, b: 0.80)
-        case .lava: return RGB(r: 0.85, g: 0.10, b: 0.05)
-        case .forest: return RGB(r: 0.10, g: 0.45, b: 0.20)
-        case .synthwave: return RGB(r: 1.00, g: 0.15, b: 0.65)
-        case .coal: return RGB(r: 0.95, g: 0.82, b: 0.55)
-        case .rose: return RGB(r: 0.85, g: 0.20, b: 0.45)
-        case .desert: return RGB(r: 0.78, g: 0.42, b: 0.25)
-        case .sapphire: return RGB(r: 0.95, g: 0.55, b: 0.15)
-        case .ice: return RGB(r: 0.45, g: 0.68, b: 0.90)
-        case .coral: return RGB(r: 1.00, g: 0.82, b: 0.50)
-        case .coffee: return RGB(r: 0.78, g: 0.50, b: 0.25)
-        case .retro: return RGB(r: 0.18, g: 0.26, b: 0.14)
-        case .paper: return RGB(r: 0.45, g: 0.40, b: 0.34)
-        }
-    }
+    var tailRGB: RGB { rgb(pal.tail) }
 
     /// Engeller: zeminden ve yılandan belirgin biçimde ayrışan, temaya özel renk.
-    var obstacle: Color {
-        switch self {
-        case .neon: return c(0.55, 0.60, 0.95)
-        case .sunset: return c(0.62, 0.52, 0.72)
-        case .matrix: return c(0.14, 0.40, 0.22)
-        case .midnight: return c(0.50, 0.52, 0.58)
-        case .ocean: return c(0.80, 0.70, 0.50)
-        case .lava: return c(0.52, 0.48, 0.48)
-        case .forest: return c(0.38, 0.48, 0.40)
-        case .synthwave: return c(0.38, 0.30, 0.80)
-        case .coal: return c(0.50, 0.55, 0.62)
-        case .rose: return c(0.85, 0.70, 0.40)
-        case .desert: return c(0.62, 0.45, 0.36)
-        case .sapphire: return c(0.55, 0.70, 1.00)
-        case .ice: return c(0.58, 0.64, 0.78)
-        case .coral: return c(0.85, 0.78, 0.60)
-        case .coffee: return c(0.52, 0.38, 0.30)
-        case .retro: return c(0.10, 0.16, 0.10)
-        case .paper: return c(0.42, 0.33, 0.22)
-        }
-    }
+    var obstacle: Color { hex(pal.obstacle) }
 
     /// Engelin kenar çizgisi: koyu zeminde açık, açık zeminde koyu.
-    var obstacleEdge: Color { isLight ? Color.black.opacity(0.35) : Color.white.opacity(0.40) }
+    var obstacleEdge: Color { hex(pal.edge).opacity(0.75) }
+
+    /// Yem üzerindeki sembol rengi (zemin rengi).
+    var foodSymbol: Color { hex(pal.board) }
 
     /// Hareketli engellerin rengi (yılandan, yemden ve sabit engellerden ayrışır).
-    var hazard: Color {
-        switch self {
-        case .neon: return c(1.00, 0.45, 0.20)
-        case .sunset: return c(1.00, 0.20, 0.25)
-        case .matrix: return c(1.00, 0.35, 0.30)
-        case .midnight: return c(1.00, 0.30, 0.20)
-        case .ocean: return c(1.00, 0.30, 0.30)
-        case .lava: return c(1.00, 0.50, 0.05)
-        case .forest: return c(0.78, 0.62, 0.38)
-        case .synthwave: return c(1.00, 0.55, 0.15)
-        case .coal: return c(0.95, 0.90, 0.80)
-        case .rose: return c(0.30, 0.80, 1.00)
-        case .desert: return c(0.95, 0.25, 0.25)
-        case .sapphire: return c(1.00, 0.30, 0.45)
-        case .ice: return c(1.00, 0.62, 0.20)
-        case .coral: return c(0.75, 0.30, 1.00)
-        case .coffee: return c(0.85, 0.25, 0.15)
-        case .retro: return c(0.07, 0.12, 0.07)
-        case .paper: return c(0.20, 0.26, 0.45)
+    var hazard: Color { hex(pal.hazard) }
+
+    func color(for kind: FoodKind) -> Color {
+        switch kind {
+        case .normal: return hex(pal.food)
+        case .golden: return hex(pal.golden)
+        case .slow:   return hex(pal.slow)
+        case .double: return hex(pal.double)
+        case .ghost:  return hex(pal.ghost)
         }
     }
 
-    func color(for kind: FoodKind) -> Color {
-        if self == .retro { return c(0.07, 0.12, 0.07) }
-        if kind == .normal {
-            switch self {
-        case .neon: return c(1.00, 0.25, 0.50)
-        case .sunset: return c(0.40, 0.90, 0.90)
-        case .matrix: return c(0.95, 1.00, 0.95)
-        case .midnight: return c(1.00, 0.22, 0.30)
-        case .ocean: return c(1.00, 0.60, 0.35)
-        case .lava: return c(0.55, 0.95, 1.00)
-        case .forest: return c(1.00, 0.45, 0.30)
-        case .synthwave: return c(1.00, 0.92, 0.25)
-        case .coal: return c(0.85, 0.92, 1.00)
-        case .rose: return c(0.45, 0.95, 0.75)
-        case .desert: return c(0.30, 0.85, 0.80)
-        case .sapphire: return c(0.35, 1.00, 0.85)
-        case .ice: return c(1.00, 0.50, 0.45)
-        case .coral: return c(0.55, 0.90, 1.00)
-        case .coffee: return c(0.30, 0.80, 0.75)
-        case .retro: return c(0.07, 0.12, 0.07)
-        case .paper: return c(0.65, 0.15, 0.12)
-            }
-        }
-        if isLight {
-            switch kind {
-            case .golden: return c(0.80, 0.50, 0.05)
-            case .slow:   return c(0.20, 0.45, 0.85)
-            case .double: return c(0.15, 0.55, 0.28)
-            default:      return c(0.55, 0.32, 0.85)
-            }
-        }
-        switch kind {
-        case .golden: return c(1.00, 0.85, 0.20)
-        case .slow:   return c(0.40, 0.70, 1.00)
-        case .double: return c(0.60, 1.00, 0.40)
-        default:      return c(0.80, 0.60, 1.00)
-        }
+    private func hex(_ v: UInt32) -> Color { rgb(v).color }
+
+    private func rgb(_ v: UInt32) -> RGB {
+        RGB(r: Double((v >> 16) & 0xFF) / 255, g: Double((v >> 8) & 0xFF) / 255, b: Double(v & 0xFF) / 255)
     }
 }
