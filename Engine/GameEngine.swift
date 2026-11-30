@@ -201,6 +201,7 @@ final class GameEngine: ObservableObject {
         let now = Date()
         state = .running
         lastTick = now
+        if adventure != nil { AdventureStore.levelInProgress = true }   // uygulama kapatılırsa can düşsün
         if usesTimer { timeEndsAt = now.addingTimeInterval(timeStored) }
         if pendingSlow { slowUntil = now.addingTimeInterval(10); pendingSlow = false }
         scheduleNext()
@@ -262,9 +263,15 @@ final class GameEngine: ObservableObject {
 
     // MARK: Loop
 
+    /// Yem başına hızlanma. Macera'da daha yumuşak: uzun hedefli bölümlerde yılan aşırı hızlanmasın.
+    private var speedRamp: Double { adventure != nil ? 0.006 : 0.009 }
+
+    /// Macera'da en kısa adım süresi (saniyede en fazla 12,5 adım).
+    private static let adventureMinInterval: TimeInterval = 0.08
+
     private var interval: TimeInterval {
-        var base = max(0.075, 0.18 - Double(level - 1) * 0.009) * difficulty.speedFactor * (adventure?.speed ?? 1)
-        if adventure != nil { base = max(base, 0.06) }
+        var base = max(0.075, 0.18 - Double(level - 1) * speedRamp) * difficulty.speedFactor * (adventure?.speed ?? 1)
+        if adventure != nil { base = max(base, Self.adventureMinInterval) }
         if slowUntil != nil { base *= 1.6 }
         return base
     }
@@ -290,6 +297,17 @@ final class GameEngine: ObservableObject {
 
     /// Oyun ekranı kapanırken çağrılır: sayaç arka planda boşuna çalışmasın.
     func shutdown() { stopLoop() }
+
+    /// Macera: başlamış ve bitmemiş bir bölümden vazgeçmek (yeniden başlatmak ya da haritaya dönmek) bir can götürür.
+    var abandonCostsLife: Bool { adventure != nil && (state == .running || state == .paused) }
+
+    /// Macera bölümünü yarıda bırakır. Bölüm başlamışsa bir can düşer. Bölüm başlamadıysa ya da bittiyse bir şey yapmaz.
+    func abandon() {
+        guard abandonCostsLife else { return }
+        stopLoop()
+        AdventureStore.loseLife()
+        state = .ready              // ikinci kez çağrılırsa (ör. onDisappear) yeniden can düşmesin
+    }
 
     private func frame() {
         guard state == .running, Date() >= nextTickAt else { return }
@@ -388,7 +406,7 @@ final class GameEngine: ObservableObject {
         if adventure != nil {
             AdventureStore.loseLife()               // geçilemeyen bölüm bir can götürür
         } else {
-            ScoreStore.save(score, for: mode)
+            ScoreStore.save(score, for: mode, ranked: difficulty != .easy)
             if difficulty != .easy {
                 GameCenter.shared.submit(score: score, mode: mode)
             }
@@ -536,7 +554,8 @@ final class GameEngine: ObservableObject {
     private func advanceBlocks() {
         guard !blocks.isEmpty else { return }
         tickCount += 1
-        let moves = tickCount % (level >= 4 ? 2 : 3) == 0
+        let fastFrom = adventure != nil ? 6 : 4          // Macera'da engeller daha geç hızlanır
+        let moves = tickCount % (level >= fastFrom ? 2 : 3) == 0
 
         var occupied = Set(snake)
         occupied.formUnion(obstacles)
