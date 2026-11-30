@@ -23,7 +23,7 @@
 
 ## 🎯 About
 
-Pulsnake is a modern take on the classic snake game, built entirely with **SwiftUI** and **Combine**. It adds a 100-level Adventure mode, a daily challenge, online 1v1 duels, 17 themes, XP and ranks, and 79 achievements, all in a game that stays fast and fluid.
+Pulsnake is a modern take on the classic snake game, built entirely with **SwiftUI** and **Combine**. It adds a 100-level Adventure mode, a daily challenge, online 1v1 matches, 20 themes, XP and ranks, and 79 achievements, all in a game that stays fast and fluid.
 
 <p align="center">
   <img src="Screenshots/menu.png" width="180" />
@@ -54,8 +54,9 @@ Pulsnake is a modern take on the classic snake game, built entirely with **Swift
 
 ### 🏁 Online 1v1
 - Create a room with a 6-digit code, or join one with the code
-- Two snakes race on the same board in real time; a rematch and a streak counter follow each round
-- **No server needed:** the room code is a Game Center `playerGroup`, and the lower player ID runs the simulation
+- Two snakes race on the same board in real time. Knock out your rival to win the round (+1), or eat 20 food in a round to win it instantly (+2); first to 5 wins takes the match
+- **No server needed:** the room code is a Game Center `playerGroup`
+- **Deterministic lockstep:** both devices run the same simulation from a shared seed and exchange only tick-stamped turns, so both players get the same input delay. Turns are sent redundantly over the unreliable channel, and a per-tick state hash detects desyncs
 
 ### Progression
 - XP, levels and ranks (Rookie → Legend)
@@ -64,7 +65,7 @@ Pulsnake is a modern take on the classic snake game, built entirely with **Swift
 - Stats: last 7 days chart, personal bests per mode
 
 ### Themes & Polish
-- **17 themes** (Neon, Sunset, Matrix, Midnight, Ocean, Lava, Forest, Synthwave and more), unlocked as you level up
+- **20 themes** (Retro LCD, Night Violet, Twilight, Lagoon, Sapphire, Copper and more), unlocked as you level up
 - Sound effects, background music, haptics, particle effects
 - Home screen widget, Game Center leaderboards, score sharing
 - Turkish and English localization
@@ -84,6 +85,7 @@ Pulsnake/
 - `ObservableObject` with `@Published` and Combine
 - A game engine decoupled from the UI, fed by a seeded RNG
 - Deterministic Adventure catalog: the same level number always produces the same level
+- Deterministic lockstep networking for online play (shared seed, tick-stamped inputs, state hashes)
 - Counter-based progress storage, merged through `NSUbiquitousKeyValueStore` (max for counters, union for sets)
 
 ## 🛠️ Tech Stack
@@ -93,7 +95,7 @@ Pulsnake/
 | Language | Swift 5.9 |
 | UI | SwiftUI, Canvas |
 | Reactive | Combine |
-| Online | Game Center (`playerGroup` rooms, no server) |
+| Online | Game Center (`playerGroup` rooms, lockstep, no server) |
 | Persistence | UserDefaults, iCloud key-value store |
 | Ads | Google AdMob (banner, interstitial, rewarded) |
 | Minimum | iOS 17 |
