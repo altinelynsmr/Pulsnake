@@ -119,7 +119,13 @@ enum AdventureCatalog {
         let w = (id - 1) / perWorld
         let i = (id - 1) % perWorld + 1
         let boss = i == perWorld
-        let d = Double(id - 1) / Double(count - 1)          // 0...1 genel zorluk
+        // Efektif zorluk: 40. bölüme kadar bölüm numarasıyla birlikte artar, sonra yavaşlar
+        // (40–70 arası yarı hızla, 70'ten sonra üçte bir hızla). 100. bölüm = 65.
+        // Böylece geç dünyalar yeni kurallarla (hareketli engel, karanlık, karışık modlar) zorlaşır,
+        // ama hedefler, hız ve süre aynı anda tırmanıp oynanamaz hâle gelmez.
+        let e = effectiveDifficulty(id)
+        let E = Int(e.rounded())
+        let d = (e - 1) / (effectiveDifficulty(count) - 1)   // 0...1 genel zorluk
 
         // Oyun kuralı: ilk dünyalar tek tek tanıtılır, sonrası karışık gider.
         let mixed: [GameMode] = [.obstacles, .moving, .dark, .wrap, .classic]
@@ -138,37 +144,53 @@ enum AdventureCatalog {
         let kinds: [GoalKind] = [.eat, .score, .bonus, .length, .survive, .combo, .eat, .score, .length, .eat]
         let goal: GoalKind = boss ? .eat : kinds[(i - 1 + w) % kinds.count]
 
+        // Hedefler (bölüm 1 → 50 → 100):
+        // yem 6 → 19 → 25, puan 60 → 170 → 220, uzunluk 7 → 16 → 20, hayatta kal 20 → 38 → 46 sn,
+        // bonus en fazla 4 (bonus yemler rastgele ve kısa ömürlü), kombo en fazla 5.
         let target: Int
         switch goal {
-        case .eat:     target = 7 + id * 2 / 5 + (boss ? 8 : 0)
-        case .score:   target = 10 * (7 + id / 3)
-        case .bonus:   target = 1 + id / 20
-        case .length:  target = 8 + id / 4
-        case .survive: target = 25 + id * 3 / 5
-        case .combo:   target = 3 + id / 25
+        case .eat:     target = 6 + E * 3 / 10 + (boss ? 5 : 0)
+        case .score:   target = 10 * (6 + E / 4)
+        case .bonus:   target = min(4, 1 + E / 20)
+        case .length:  target = 7 + E / 5
+        case .survive: target = 20 + E * 2 / 5
+        case .combo:   target = min(5, 3 + E / 30)
         }
 
         // Süre sınırı: Buz Zirvesi'nde her bölüm, sonraki dünyalarda her 3. bölüm ve patron bölümleri.
+        // Yem başına 3,6 sn'den 2,9 sn'ye iner; engelli, hareketli ve karanlık bölümlerde %15 fazladır
+        // (yol uzar, yem görünmez).
         var limit: Int? = nil
         let timed = w == 4 || (w >= 5 && i % 3 == 0) || (boss && w >= 1)
         if timed, let foods = estimatedFoods(goal: goal, target: target) {
-            limit = Int(Double(foods) * (3.2 - 1.1 * d)) + 10
+            var perFood = 3.6 - 0.7 * d
+            if base == .obstacles || base == .moving || base == .dark { perFood *= 1.15 }
+            limit = Int(Double(foods) * perFood) + 12
         }
 
-        let speed = 1.0 - 0.38 * d - (boss ? 0.06 : 0)
+        // Adım süresi çarpanı: en fazla %22 hızlanır (eskiden %38 + patronda %6).
+        let speed = 1.0 - 0.22 * d - (boss ? 0.03 : 0)
 
         var obstacles = 0
         var blocks = 0
         if base == .obstacles {
-            obstacles = min(30, 10 + id / 4)
+            obstacles = min(24, 10 + E / 5)
         } else if base == .moving {
-            obstacles = 6 + id / 10
-            blocks = min(4, 2 + id / 30)
+            obstacles = 5 + E / 12
+            blocks = min(3, 2 + E / 40)
         }
 
         return AdventureLevel(id: id, world: w, baseMode: base, goal: goal, target: target,
                               timeLimit: limit, speed: speed, obstacleCount: obstacles,
                               blockCount: blocks, isBoss: boss)
+    }
+
+    /// Bölüm numarasını zorluk ölçeğine çevirir: 1...40 aynen, 40...70 yarı hızla, 70...100 üçte bir hızla.
+    static func effectiveDifficulty(_ id: Int) -> Double {
+        let x = Double(min(max(id, 1), count))
+        if x <= 40 { return x }
+        if x <= 70 { return 40 + (x - 40) * 0.5 }
+        return 55 + (x - 70) / 3
     }
 
     private static func estimatedFoods(goal: GoalKind, target: Int) -> Int? {
@@ -270,6 +292,7 @@ enum AdventureStore {
         static let lives = "adv_lives"
         static let livesDay = "adv_lives_day"
         static let spent = "adv_spent"
+        static let inProgress = "adv_inProgress"
         static func item(_ p: PowerUp) -> String { "adv_item_\(p.rawValue)" }
         static func bought(_ p: PowerUp) -> String { "adv_bought_\(p.rawValue)" }
         static func used(_ p: PowerUp) -> String { "adv_used_\(p.rawValue)" }
@@ -335,11 +358,31 @@ enum AdventureStore {
         return min(max(d.integer(forKey: Key.lives), 0), maxLives)
     }
 
-    /// Geçilemeyen bölümde bir can gider.
+    /// Geçilemeyen (ya da yarıda bırakılan) bölümde bir can gider.
     static func loseLife() {
+        levelInProgress = false
         let now = lives
         d.set(max(0, now - 1), forKey: Key.lives)
         push()
+    }
+
+    // MARK: Yarıda kalan bölüm
+
+    /// Bir bölüm başladı ve henüz bitmedi. Bölüm biter ya da yarıda bırakılırsa silinir.
+    /// Uygulama bölüm sırasında kapatılırsa açık kalır ve bir sonraki açılışta bir can düşülür.
+    /// Cihaza özeldir, iCloud ile eşitlenmez.
+    static var levelInProgress: Bool {
+        get { d.bool(forKey: Key.inProgress) }
+        set { d.set(newValue, forKey: Key.inProgress) }
+    }
+
+    private static var interruptedChecked = false
+
+    /// Uygulama açılışında bir kez çağrılır. Önceki oturumda yarıda kalan bölüm varsa bir can düşer.
+    static func settleInterruptedLevel() {
+        guard !interruptedChecked else { return }
+        interruptedChecked = true
+        if levelInProgress { loseLife() }
     }
 
     /// Ödüllü reklamla bir can eklenir (en fazla 5).
@@ -369,6 +412,7 @@ enum AdventureStore {
     /// Bölümü tamamlar; kazanılan Macera XP'sini döndürür. Yeniden oynamada az verir.
     @discardableResult
     static func complete(_ level: AdventureLevel) -> Int {
+        levelInProgress = false
         let first = level.id == completed + 1
         let reward = first ? level.reward : AdventureCatalog.replayReward
         if first {
